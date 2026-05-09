@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageRole {
+  CUSTOMER
+  ASSISTANT
+  SYSTEM
+  OWNER
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+}
+
+enum OrderStatus {
+  DRAFT
+  CONFIRMED
+  FULFILLED
+  CANCELLED
+}
+
+model Customer {
+  id                String    @id @default(cuid())
+  phone             String    @unique
+  name              String?
+  preferredLanguage String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  messages          Message[]
+  orders            Order[]
+  memories          Memory[]
+
+  @@index([phone])
+}
+
+model Message {
+  id         String      @id @default(cuid())
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  role       MessageRole
+  type       MessageType
+  content    String
+  transcript String?
+  metadata   Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items      Json
+  total      Decimal?    @db.Decimal(10, 2)
+  status     OrderStatus @default(DRAFT)
+  notes      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Memory {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  key        String
+  value      String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([customerId, key])
+  @@index([customerId])
+}
